@@ -211,7 +211,7 @@ input:focus-visible, .chip:focus-visible, .primary:focus-visible {
 }
 
 .request-code {
-  font-size: 28px;
+  font-size: 64px;
   font-weight: 900;
   letter-spacing: 2px;
   color: var(--accent);
@@ -275,11 +275,11 @@ input:focus-visible, .chip:focus-visible, .primary:focus-visible {
     <section class="card success" id="successCard" hidden aria-live="polite">
       <div class="success-mark" aria-hidden="true">✓</div>
       <h2>تم إرسال طلب الحجز</h2>
-      <p>رقم الطلب</p>
+      <p>رقم الحجز</p>
       <p class="request-code" id="requestCode" dir="ltr"></p>
       <p class="meta" id="successSummary"></p>
       <p>طلب الحجز بانتظار تأكيد العيادة.</p>
-      <p>يرجى الاحتفاظ برقم الطلب.</p>
+      <p>يرجى الاحتفاظ برقم الحجز.</p>
     </section>
 
     <section class="card" id="errorCard" hidden aria-live="polite">
@@ -419,6 +419,7 @@ window.BOOKING_CONFIG = {
         } else if (name === "public_booking_submit") {
           resolve({
             request_code: "BK-DEMO01",
+            booking_number: 1,
             status: "pending",
             date: body.p_date,
             time: body.p_time,
@@ -556,7 +557,8 @@ window.BOOKING_CONFIG = {
     })
       .then(function (result) {
         show("bookingCard", false);
-        el("requestCode").textContent = result.request_code;
+        el("requestCode").textContent =
+          result.booking_number != null ? result.booking_number : result.request_code;
         el("successSummary").textContent =
           formatDate(result.date) + "، الساعة " + formatTime(result.time);
         show("successCard", true);
