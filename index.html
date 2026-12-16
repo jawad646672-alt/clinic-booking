@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!-- CLINIC_BOOKING_PAGE_V4 -->
+<!-- CLINIC_BOOKING_PAGE_V5 -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -268,17 +268,17 @@ input:focus-visible, .chip:focus-visible, .primary:focus-visible {
 
         <p class="summary" id="summary" hidden></p>
         <p class="warning" id="submitWarning" hidden></p>
-        <button class="primary" id="submitButton" type="button">إرسال طلب الحجز</button>
+        <button class="primary" id="submitButton" type="button">تأكيد الحجز</button>
       </div>
     </section>
 
     <section class="card success" id="successCard" hidden aria-live="polite">
       <div class="success-mark" aria-hidden="true">✓</div>
-      <h2>تم إرسال طلب الحجز</h2>
+      <h2>تم تأكيد الحجز</h2>
       <p>رقم الحجز</p>
       <p class="request-code" id="requestCode" dir="ltr"></p>
       <p class="meta" id="successSummary"></p>
-      <p>طلب الحجز بانتظار تأكيد العيادة.</p>
+      <p>الحجز مؤكد. يرجى الحضور قبل الموعد.</p>
       <p>يرجى الاحتفاظ برقم الحجز.</p>
     </section>
 
@@ -364,9 +364,9 @@ window.BOOKING_CONFIG = {
 
   function errorText(error) {
     var m = String((error && error.message) || "");
-    if (m.indexOf("duplicate") !== -1) return "يرجى اختيار وقت آخر، فقد سبق إرسال طلب بهذا الرقم والوقت";
+    if (m.indexOf("duplicate") !== -1) return "يرجى اختيار وقت آخر، فقد سبق الحجز بهذا الرقم والوقت";
     if (m.indexOf("slot full") !== -1) return "يرجى اختيار وقت آخر، فهذا الوقت ممتلئ";
-    if (m.indexOf("rate limited") !== -1) return "يرجى المحاولة لاحقاً، فقد تم إرسال طلبات كثيرة بهذا الرقم";
+    if (m.indexOf("rate limited") !== -1) return "يرجى المحاولة لاحقاً، فقد تمت حجوزات كثيرة بهذا الرقم";
     if (m.indexOf("invalid phone") !== -1) return "يرجى إدخال رقم الهاتف";
     if (m.indexOf("invalid name") !== -1) return "يرجى كتابة الاسم الكامل";
     if (m.indexOf("invalid slot") !== -1) return "يرجى اختيار يوم ووقت متاحين";
@@ -420,7 +420,7 @@ window.BOOKING_CONFIG = {
           resolve({
             request_code: "BK-DEMO01",
             booking_number: 1,
-            status: "pending",
+            status: "confirmed",
             date: body.p_date,
             time: body.p_time,
           });
@@ -570,7 +570,7 @@ window.BOOKING_CONFIG = {
       .finally(function () {
         state.submitting = false;
         button.disabled = false;
-        button.textContent = "إرسال طلب الحجز";
+        button.textContent = "تأكيد الحجز";
       });
   }
 
