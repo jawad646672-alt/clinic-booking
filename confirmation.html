@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<!-- CLINIC_CONFIRMATION_PAGE_V6 -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تأكيد البريد الإلكتروني</title>
+  <meta name="description" content="صفحة تأكيد البريد الإلكتروني لتطبيق عيادة الطبيب">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* هوية تطبيق عيادة الطبيب: خلفية #F6F8F7، أساسي #0B6E63، خط Tajawal */
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --text: #17302c;
+      --dim: #5d6f6a;
+      --border: #dde6e2;
+      --accent: #0b6e63;
+      --accent-soft: #e0f0ec;
+      --coral: #e4572e;
+      --coral-soft: #fdeae3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+      font-size: 17px;
+      line-height: 1.7;
+    }
+    .page {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 4px 18px rgba(23, 48, 44, 0.06);
+      padding: 32px 24px;
+      text-align: center;
+      animation: rise 0.35s ease both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mark {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 16px;
+      border-radius: 24px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 80px;
+    }
+    .mark.error {
+      background: var(--coral-soft);
+      color: var(--coral);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 900;
+    }
+    p {
+      margin: 0;
+      color: var(--dim);
+      font-size: 18px;
+    }
+    .app-name {
+      margin-top: 24px;
+      color: var(--accent);
+      font-weight: 900;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="card">
+      <div class="mark" id="mark">✓</div>
+      <h1 id="title">تم تأكيد بريدك بنجاح</h1>
+      <p id="message">ارجع إلى التطبيق وسجّل الدخول</p>
+      <div class="app-name">تطبيق عيادة الطبيب</div>
+    </section>
+  </main>
+  <script>
+    (function () {
+      "use strict";
+      // نقرأ نوع الرجوع والخطأ فقط، ولا نعرض أي رمز أو بيانات جلسة ولا نخزّن شيئاً.
+      function paramsFrom(text) {
+        var out = {};
+        if (!text) return out;
+        text.replace(/^[#?]/, "").split("&").forEach(function (pair) {
+          if (!pair) return;
+          var i = pair.indexOf("=");
+          var key = i >= 0 ? pair.slice(0, i) : pair;
+          var value = i >= 0 ? pair.slice(i + 1) : "";
+          try {
+            out[decodeURIComponent(key)] = decodeURIComponent(value.replace(/\+/g, " "));
+          } catch (e) {
+            out[key] = value;
+          }
+        });
+        return out;
+      }
+      var hash = paramsFrom(window.location.hash);
+      var query = paramsFrom(window.location.search);
+      function pick(name) {
+        return hash[name] != null ? hash[name] : query[name];
+      }
+      var type = pick("type");
+      var error = pick("error") || pick("error_code");
+      var title = document.getElementById("title");
+      var message = document.getElementById("message");
+      var mark = document.getElementById("mark");
+
+      if (error) {
+        mark.textContent = "!";
+        mark.className = "mark error";
+        title.textContent = "انتهت صلاحية الرابط";
+        message.textContent = "يرجى طلب رابط جديد من التطبيق";
+      } else if (type === "recovery") {
+        title.textContent = "تم التحقق من طلب الاستعادة";
+        message.textContent = "ارجع إلى التطبيق لتعيين كلمة مرور جديدة";
+      } else if (type === "signup" || type === "email" || type === "invite" || type === "magiclink") {
+        title.textContent = "تم تأكيد بريدك بنجاح";
+        message.textContent = "ارجع إلى التطبيق وسجّل الدخول";
+      } else {
+        mark.textContent = "!";
+        mark.className = "mark error";
+        title.textContent = "رابط التأكيد غير مكتمل";
+        message.textContent = "يرجى فتح رابط التأكيد من رسالة البريد";
+      }
+      // نمسح المعاملات من شريط العنوان حتى لا تبقى رموز الجلسة ظاهرة أو محفوظة.
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, document.title, window.location.pathname);
+      }
+    })();
+  </script>
+</body>
+</html>
