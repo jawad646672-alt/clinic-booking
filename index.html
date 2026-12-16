@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
-/* هوية تطبيق عيادة الطبيب: خلفية #F6F8F7، أساسي #0B6E63، خط Tajawal */
+/* هوية نبض — إدارة العيادات: خلفية #F4F6FB، أساسي #123A6D، خط Tajawal */
 :root {
   --bg: #f6f8f7;
   --surface: #ffffff;
@@ -222,7 +222,7 @@ input:focus-visible, .chip:focus-visible, .primary:focus-visible {
 <body>
   <main class="page">
     <header class="clinic-card" id="clinicCard" aria-live="polite">
-      <p class="loading" id="clinicLoading">يرجى الانتظار</p>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><svg width="48" height="48" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="30" fill="#123A6D"/><polyline points="12,55 34,55 44,30 56,74 64,55 88,55" fill="none" stroke="#FF7A66" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><div><strong style="font-size:22px;color:#123A6D">نبض</strong><div style="color:#5B6B82;font-size:13px">إدارة العيادات</div></div></div><p class="loading" id="clinicLoading">يرجى الانتظار</p>
       <div id="clinicInfo" hidden>
         <h1 id="clinicName"></h1>
         <p class="doctor" id="doctorName"></p>
@@ -256,7 +256,7 @@ input:focus-visible, .chip:focus-visible, .primary:focus-visible {
         <p class="warning" id="nameWarning" hidden>يرجى كتابة الاسم الكامل</p>
 
         <label for="phone">رقم الهاتف</label>
-        <input id="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr">
+        <input id="phone" type="tel" placeholder="07xxxxxxxxx" autocomplete="tel" inputmode="tel" dir="ltr">
         <p class="warning" id="phoneWarning" hidden>يرجى إدخال رقم الهاتف</p>
 
         <label for="note">سبب الزيارة <span class="optional">(اختياري)</span></label>
@@ -316,7 +316,6 @@ window.BOOKING_CONFIG = {
   }
   var demoMode =
     config.demoMode === true ||
-    params.get("demo") === "1" ||
     !config.supabaseUrl ||
     !config.anonKey;
 
@@ -330,7 +329,7 @@ window.BOOKING_CONFIG = {
     var parts = hhmm.split(":");
     var hour = parseInt(parts[0], 10);
     var minute = parts[1];
-    var period = hour < 12 ? "صباحاً" : "مساءً";
+    var period = hour < 12 ? "صباحاً" : (hour === 12 ? "ظهراً" : "مساءً");
     var hour12 = hour % 12 === 0 ? 12 : hour % 12;
     return hour12 + ":" + minute + " " + period;
   }
@@ -351,13 +350,16 @@ window.BOOKING_CONFIG = {
 
   function formatDate(isoDate) {
     var d = new Date(isoDate + "T12:00:00");
-    return WEEKDAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1);
+    return WEEKDAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
   }
 
   // ---------- الاتصال بالخادم ----------
   function rpc(name, body) {
     if (demoMode) return demoRpc(name, body);
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 15000) : null;
     return fetch(config.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/" + name, {
+      signal: ctrl ? ctrl.signal : undefined,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -373,7 +375,7 @@ window.BOOKING_CONFIG = {
         }
         return data;
       });
-    });
+    }).finally(function(){ if (timer) clearTimeout(timer); });
   }
 
   function errorText(error) {
@@ -460,7 +462,7 @@ window.BOOKING_CONFIG = {
     el("doctorName").textContent =
       clinic.doctor_name + (clinic.specialty ? " — " + clinic.specialty : "");
     el("clinicMeta").textContent =
-      [clinic.governorate, clinic.area].filter(Boolean).join(" — ");
+      [clinic.governorate, clinic.area, clinic.phone ? "الهاتف: " + clinic.phone : ""].filter(Boolean).join(" — ");
     el("clinicAddress").textContent = clinic.address || "";
     el("clinicFee").textContent = clinic.consultation_fee_iqd
       ? "أجرة الكشف: " + Number(clinic.consultation_fee_iqd).toLocaleString("ar-IQ") + " دينار"
@@ -523,7 +525,7 @@ window.BOOKING_CONFIG = {
         '<span class="chip-sub">' +
         (slot.available
           ? "المتبقي: " + slot.remaining
-          : "ممتلئة ومغلقة") +
+          : (slot.unavailable_reason === "past" ? "انقضت هذه الساعة" : slot.unavailable_reason === "lead" ? "قريبة جداً، يرجى اختيار ساعة لاحقة" : "ممتلئة ومغلقة")) +
         "</span>";
       button.addEventListener("click", function () {
         state.time = slot.time;
@@ -556,15 +558,21 @@ window.BOOKING_CONFIG = {
     if (state.submitting) return;
     var name = el("fullName").value.trim();
     var phone = el("phone").value.trim();
+    phone = phone.replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); })
+      .replace(/[۰-۹]/g, function(c){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(c); });
     var digits = phone.replace(/\D/g, "");
+    if (digits.indexOf("00964") === 0) digits = "0" + digits.slice(5);
+    else if (digits.indexOf("9640") === 0) digits = digits.slice(3);
+    else if (digits.indexOf("964") === 0 && digits.length === 13) digits = "0" + digits.slice(3);
+    else if (digits.length === 10 && digits[0] === "7") digits = "0" + digits;
 
     show("dayWarning", !state.date);
     show("timeWarning", !state.time);
-    show("nameWarning", name.length < 3);
-    show("phoneWarning", digits.length < 10 || digits.length > 15);
+    show("nameWarning", name.length < 3 || name.split(/\s+/).length < 2);
+    show("phoneWarning", !/^07[0-9]{9}$/.test(digits));
     show("submitWarning", false);
     if (!state.date || !state.time || name.length < 3 ||
-        digits.length < 10 || digits.length > 15) {
+        name.split(/\s+/).length < 2 || !/^07[0-9]{9}$/.test(digits)) {
       return;
     }
 
@@ -576,7 +584,7 @@ window.BOOKING_CONFIG = {
     rpc("public_booking_submit", {
       p_slug: slug,
       p_full_name: name,
-      p_phone: phone,
+      p_phone: digits,
       p_date: state.date,
       p_time: state.time,
       p_note: el("note").value.trim(),
@@ -587,12 +595,15 @@ window.BOOKING_CONFIG = {
         el("requestCode").textContent =
           result.booking_number != null ? result.booking_number : result.request_code;
         el("successSummary").textContent =
-          formatDate(result.date) + "، " + formatHourRange(result.time);
+          name + " — " + digits + "\n" + (state.clinic ? state.clinic.clinic_name + " — " : "") + formatDate(result.date) + "، " + formatHourRange(result.time) + "\nيرجى الحضور خلال هذه الساعة والاحتفاظ برقم الحجز";
         show("successCard", true);
         window.scrollTo({ top: 0, behavior: "smooth" });
       })
       .catch(function (error) {
         showSubmitWarning(errorText(error));
+        state.time = "";
+        rpc("public_booking_slots", { p_slug: slug, p_date: state.date })
+          .then(renderSlots).catch(function(){});
       })
       .finally(function () {
         state.submitting = false;
