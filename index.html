@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<!-- CLINIC_BOOKING_PAGE_V4 -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>حجز موعد</title>
+  <meta name="description" content="صفحة حجز موعد في العيادة">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+/* هوية تطبيق عيادة الطبيب: خلفية #F6F8F7، أساسي #0B6E63، خط Tajawal */
+:root {
+  --bg: #f6f8f7;
+  --surface: #ffffff;
+  --surface-2: #edf2f0;
+  --text: #17302c;
+  --dim: #5d6f6a;
+  --border: #dde6e2;
+  --accent: #0b6e63;
+  --accent-soft: #e0f0ec;
+  --coral: #e4572e;
+  --coral-soft: #fdeae3;
+  --gold: #a97e14;
+  --gold-soft: #f7ecd2;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.clinic-card,
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 4px 18px rgba(23, 48, 44, 0.06);
+  padding: 20px;
+  animation: rise 0.35s ease both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clinic-card, .card { animation: none; }
+}
+
+h1 { font-size: 24px; font-weight: 900; margin: 0 0 4px; }
+h2 { font-size: 22px; font-weight: 900; margin: 0 0 8px; }
+h3 { font-size: 18px; font-weight: 700; margin: 0 0 12px; }
+p { margin: 4px 0; }
+
+.doctor { font-weight: 700; color: var(--accent); }
+.meta { color: var(--dim); }
+.fee { font-weight: 700; }
+.loading { color: var(--dim); text-align: center; }
+
+.demo-badge {
+  display: inline-block;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-radius: 12px;
+  padding: 2px 12px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.step { margin-top: 20px; }
+.step:first-of-type { margin-top: 8px; }
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 900;
+  margin-inline-end: 6px;
+}
+
+.days, .slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 8px 14px;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.chip:active { transform: scale(0.97); }
+.chip .chip-sub { display: block; font-size: 14px; color: var(--dim); }
+.chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.chip.selected .chip-sub { color: #ffffff; }
+.chip:disabled {
+  background: var(--surface-2);
+  color: var(--dim);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+label { display: block; font-weight: 700; margin: 14px 0 6px; }
+.optional { color: var(--dim); font-weight: 400; }
+
+input[type="text"], input[type="tel"] {
+  width: 100%;
+  font: inherit;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+input:focus-visible, .chip:focus-visible, .primary:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.honeypot {
+  position: absolute;
+  width: 1px; height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.warning {
+  background: var(--coral-soft);
+  color: var(--coral);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.empty { color: var(--dim); }
+
+.summary {
+  background: var(--accent-soft);
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-weight: 700;
+  margin-top: 16px;
+}
+
+.primary {
+  width: 100%;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 24px;
+  padding: 14px;
+  margin-top: 16px;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.primary:active { transform: scale(0.98); }
+.primary:disabled { opacity: 0.55; cursor: wait; }
+
+.success { text-align: center; }
+.success-mark {
+  width: 64px; height: 64px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 34px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.request-code {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="clinic-card" id="clinicCard" aria-live="polite">
+      <p class="loading" id="clinicLoading">يرجى الانتظار</p>
+      <div id="clinicInfo" hidden>
+        <h1 id="clinicName"></h1>
+        <p class="doctor" id="doctorName"></p>
+        <p class="meta" id="clinicMeta"></p>
+        <p class="meta" id="clinicAddress"></p>
+        <p class="fee" id="clinicFee"></p>
+      </div>
+      <p class="demo-badge" id="demoBadge" hidden>وضع تجريبي</p>
+    </header>
+
+    <section class="card" id="bookingCard" hidden>
+      <h2>حجز موعد</h2>
+
+      <div class="step">
+        <h3><span class="step-number">١</span> اختيار اليوم</h3>
+        <div class="days" id="days" role="listbox" aria-label="اختيار اليوم"></div>
+        <p class="warning" id="dayWarning" hidden>يرجى اختيار اليوم</p>
+      </div>
+
+      <div class="step" id="timeStep" hidden>
+        <h3><span class="step-number">٢</span> اختيار الوقت</h3>
+        <div class="slots" id="slots" role="listbox" aria-label="اختيار الوقت"></div>
+        <p class="empty" id="slotsEmpty" hidden>لا توجد أوقات متاحة في هذا اليوم</p>
+        <p class="warning" id="timeWarning" hidden>يرجى اختيار الوقت</p>
+      </div>
+
+      <div class="step" id="detailsStep" hidden>
+        <h3><span class="step-number">٣</span> بيانات الحجز</h3>
+        <label for="fullName">الاسم الكامل</label>
+        <input id="fullName" type="text" autocomplete="name" maxlength="80">
+        <p class="warning" id="nameWarning" hidden>يرجى كتابة الاسم الكامل</p>
+
+        <label for="phone">رقم الهاتف</label>
+        <input id="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr">
+        <p class="warning" id="phoneWarning" hidden>يرجى إدخال رقم الهاتف</p>
+
+        <label for="note">سبب الزيارة <span class="optional">(اختياري)</span></label>
+        <input id="note" type="text" maxlength="300">
+
+        <!-- حقل مخفي لاكتشاف الروبوتات، لا يظهر للمستخدم -->
+        <input id="website" type="text" tabindex="-1" autocomplete="off"
+               aria-hidden="true" class="honeypot">
+
+        <p class="summary" id="summary" hidden></p>
+        <p class="warning" id="submitWarning" hidden></p>
+        <button class="primary" id="submitButton" type="button">إرسال طلب الحجز</button>
+      </div>
+    </section>
+
+    <section class="card success" id="successCard" hidden aria-live="polite">
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <h2>تم إرسال طلب الحجز</h2>
+      <p>رقم الطلب</p>
+      <p class="request-code" id="requestCode" dir="ltr"></p>
+      <p class="meta" id="successSummary"></p>
+      <p>طلب الحجز بانتظار تأكيد العيادة.</p>
+      <p>يرجى الاحتفاظ برقم الطلب.</p>
+    </section>
+
+    <section class="card" id="errorCard" hidden aria-live="polite">
+      <h2>الحجز غير متاح</h2>
+      <p id="errorText">يرجى المحاولة لاحقاً</p>
+    </section>
+  </main>
+
+  <script>
+// إعدادات صفحة الحجز العامة.
+// توضع هنا قيمتان عامتان فقط: عنوان مشروع Supabase والمفتاح العام anon.
+// ممنوع نهائياً وضع مفتاح service_role أو كلمة مرور قاعدة البيانات هنا،
+// لأن هذه الصفحة عامة ويراها كل من يفتح الرابط.
+window.BOOKING_CONFIG = {
+  supabaseUrl: "https://fizxwizaqciwupeevsqe.supabase.co",
+  anonKey: "sb_publishable_0kHHENPVTy3ffjf6HbjXRQ_f021Th6l",
+  // عند تركهما فارغين تعمل الصفحة بالوضع التجريبي ببيانات وهمية.
+  demoMode: false,
+};
+
+  </script>
+  <script>
+// صفحة حجز المريض العامة — تعمل بدوال RPC فقط وبالمفتاح العام anon.
+// لا وصول مباشر إلى أي جدول، ولا بيانات مرضى في هذه الصفحة.
+(function () {
+  "use strict";
+
+  var config = window.BOOKING_CONFIG || {};
+  var params = new URLSearchParams(window.location.search);
+  var slug = params.get("c") || "";
+  if (!slug) {
+    var match = window.location.pathname.match(/\/c\/([a-z0-9-]+)/i);
+    if (match) slug = match[1];
+  }
+  var demoMode =
+    config.demoMode === true ||
+    params.get("demo") === "1" ||
+    !config.supabaseUrl ||
+    !config.anonKey;
+
+  var WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var state = { clinic: null, date: "", time: "", submitting: false };
+
+  function el(id) { return document.getElementById(id); }
+  function show(id, visible) { el(id).hidden = !visible; }
+
+  function formatTime(hhmm) {
+    var parts = hhmm.split(":");
+    var hour = parseInt(parts[0], 10);
+    var minute = parts[1];
+    var period = hour < 12 ? "صباحاً" : "مساءً";
+    var hour12 = hour % 12 === 0 ? 12 : hour % 12;
+    return hour12 + ":" + minute + " " + period;
+  }
+
+  function formatDate(isoDate) {
+    var d = new Date(isoDate + "T12:00:00");
+    return WEEKDAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1);
+  }
+
+  // ---------- الاتصال بالخادم ----------
+  function rpc(name, body) {
+    if (demoMode) return demoRpc(name, body);
+    return fetch(config.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: config.anonKey,
+        Authorization: "Bearer " + config.anonKey,
+      },
+      body: JSON.stringify(body || {}),
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) {
+          var message = (data && (data.message || data.hint)) || "";
+          throw new Error(message);
+        }
+        return data;
+      });
+    });
+  }
+
+  function errorText(error) {
+    var m = String((error && error.message) || "");
+    if (m.indexOf("duplicate") !== -1) return "يرجى اختيار وقت آخر، فقد سبق إرسال طلب بهذا الرقم والوقت";
+    if (m.indexOf("slot full") !== -1) return "يرجى اختيار وقت آخر، فهذا الوقت ممتلئ";
+    if (m.indexOf("rate limited") !== -1) return "يرجى المحاولة لاحقاً، فقد تم إرسال طلبات كثيرة بهذا الرقم";
+    if (m.indexOf("invalid phone") !== -1) return "يرجى إدخال رقم الهاتف";
+    if (m.indexOf("invalid name") !== -1) return "يرجى كتابة الاسم الكامل";
+    if (m.indexOf("invalid slot") !== -1) return "يرجى اختيار يوم ووقت متاحين";
+    if (m.indexOf("booking unavailable") !== -1) return "الحجز غير متاح حالياً في هذه العيادة";
+    return "يرجى المحاولة مرة أخرى";
+  }
+
+  // ---------- الوضع التجريبي (بيانات وهمية للمعاينة فقط) ----------
+  function demoRpc(name, body) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        if (name === "public_booking_clinic") {
+          resolve({
+            slug: slug || "demo",
+            clinic_name: "عيادة النور الطبية",
+            doctor_name: "الدكتور أحمد علي",
+            specialty: "طب عام",
+            phone: "07700000000",
+            governorate: "الديوانية",
+            area: "المركز",
+            address: "شارع الأطباء",
+            consultation_fee_iqd: 15000,
+            work_days: [6, 0, 1, 2, 3, 4],
+            start_time: "16:00",
+            end_time: "21:00",
+            slot_minutes: 15,
+            advance_days: 14,
+          });
+        } else if (name === "public_booking_days") {
+          var days = [];
+          var today = new Date();
+          for (var i = 0; i < 14; i++) {
+            var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+            if (d.getDay() === 5) continue; // الجمعة عطلة في المثال
+            days.push({
+              date: d.toISOString().slice(0, 10),
+              weekday: d.getDay(),
+              remaining: i === 1 ? 0 : 12 - (i % 5),
+            });
+          }
+          resolve(days);
+        } else if (name === "public_booking_slots") {
+          var slots = [];
+          for (var mins = 16 * 60; mins < 21 * 60; mins += 15) {
+            var hh = String(Math.floor(mins / 60)).padStart(2, "0");
+            var mm = String(mins % 60).padStart(2, "0");
+            slots.push({ time: hh + ":" + mm, available: mins % 60 !== 30 });
+          }
+          resolve(slots);
+        } else if (name === "public_booking_submit") {
+          resolve({
+            request_code: "BK-DEMO01",
+            status: "pending",
+            date: body.p_date,
+            time: body.p_time,
+          });
+        } else {
+          reject(new Error("booking unavailable"));
+        }
+      }, 250);
+    });
+  }
+
+  // ---------- العرض ----------
+  function renderClinic(clinic) {
+    state.clinic = clinic;
+    document.title = "حجز موعد — " + clinic.clinic_name;
+    el("clinicName").textContent = clinic.clinic_name;
+    el("doctorName").textContent =
+      clinic.doctor_name + (clinic.specialty ? " — " + clinic.specialty : "");
+    el("clinicMeta").textContent =
+      [clinic.governorate, clinic.area].filter(Boolean).join(" — ");
+    el("clinicAddress").textContent = clinic.address || "";
+    el("clinicFee").textContent = clinic.consultation_fee_iqd
+      ? "أجرة الكشف: " + Number(clinic.consultation_fee_iqd).toLocaleString("ar-IQ") + " دينار"
+      : "";
+    show("clinicLoading", false);
+    show("clinicInfo", true);
+    show("demoBadge", demoMode);
+    show("bookingCard", true);
+  }
+
+  function renderDays(days) {
+    var box = el("days");
+    box.innerHTML = "";
+    days.forEach(function (day) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip" + (state.date === day.date ? " selected" : "");
+      button.setAttribute("role", "option");
+      button.setAttribute("aria-selected", state.date === day.date ? "true" : "false");
+      var full = day.remaining <= 0;
+      button.disabled = full;
+      button.innerHTML =
+        WEEKDAYS[day.weekday] +
+        '<span class="chip-sub">' + formatDate(day.date).split(" ").slice(1).join(" ") +
+        (full ? " — ممتلئ" : "") + "</span>";
+      button.addEventListener("click", function () { selectDay(day.date, days); });
+      box.appendChild(button);
+    });
+  }
+
+  function selectDay(date, days) {
+    state.date = date;
+    state.time = "";
+    show("dayWarning", false);
+    renderDays(days);
+    show("timeStep", true);
+    show("detailsStep", false);
+    updateSummary();
+    el("slots").innerHTML = "";
+    show("slotsEmpty", false);
+    rpc("public_booking_slots", { p_slug: slug, p_date: date })
+      .then(renderSlots)
+      .catch(function (error) { showSubmitWarning(errorText(error)); });
+  }
+
+  function renderSlots(slots) {
+    var box = el("slots");
+    box.innerHTML = "";
+    var anyAvailable = false;
+    slots.forEach(function (slot) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip" + (state.time === slot.time ? " selected" : "");
+      button.setAttribute("role", "option");
+      button.setAttribute("aria-selected", state.time === slot.time ? "true" : "false");
+      button.disabled = !slot.available;
+      if (slot.available) anyAvailable = true;
+      button.textContent = formatTime(slot.time);
+      button.addEventListener("click", function () {
+        state.time = slot.time;
+        show("timeWarning", false);
+        renderSlots(slots);
+        show("detailsStep", true);
+        updateSummary();
+      });
+      box.appendChild(button);
+    });
+    show("slotsEmpty", !anyAvailable);
+  }
+
+  function updateSummary() {
+    if (state.date && state.time) {
+      el("summary").textContent =
+        "الموعد المختار: " + formatDate(state.date) + "، الساعة " + formatTime(state.time);
+      show("summary", true);
+    } else {
+      show("summary", false);
+    }
+  }
+
+  function showSubmitWarning(text) {
+    el("submitWarning").textContent = text;
+    show("submitWarning", true);
+  }
+
+  function submit() {
+    if (state.submitting) return;
+    var name = el("fullName").value.trim();
+    var phone = el("phone").value.trim();
+    var digits = phone.replace(/\D/g, "");
+
+    show("dayWarning", !state.date);
+    show("timeWarning", !state.time);
+    show("nameWarning", name.length < 3);
+    show("phoneWarning", digits.length < 10 || digits.length > 15);
+    show("submitWarning", false);
+    if (!state.date || !state.time || name.length < 3 ||
+        digits.length < 10 || digits.length > 15) {
+      return;
+    }
+
+    state.submitting = true;
+    var button = el("submitButton");
+    button.disabled = true;
+    button.textContent = "يرجى الانتظار";
+
+    rpc("public_booking_submit", {
+      p_slug: slug,
+      p_full_name: name,
+      p_phone: phone,
+      p_date: state.date,
+      p_time: state.time,
+      p_note: el("note").value.trim(),
+      p_honeypot: el("website").value,
+    })
+      .then(function (result) {
+        show("bookingCard", false);
+        el("requestCode").textContent = result.request_code;
+        el("successSummary").textContent =
+          formatDate(result.date) + "، الساعة " + formatTime(result.time);
+        show("successCard", true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      })
+      .catch(function (error) {
+        showSubmitWarning(errorText(error));
+      })
+      .finally(function () {
+        state.submitting = false;
+        button.disabled = false;
+        button.textContent = "إرسال طلب الحجز";
+      });
+  }
+
+  function fail(text) {
+    show("clinicLoading", false);
+    show("bookingCard", false);
+    el("errorText").textContent = text;
+    show("errorCard", true);
+  }
+
+  // ---------- البدء ----------
+  el("submitButton").addEventListener("click", submit);
+
+  if (!slug && !demoMode) {
+    fail("يرجى فتح رابط الحجز الخاص بالعيادة");
+    return;
+  }
+  if (!slug) slug = "demo";
+
+  rpc("public_booking_clinic", { p_slug: slug })
+    .then(function (clinic) {
+      renderClinic(clinic);
+      return rpc("public_booking_days", { p_slug: slug });
+    })
+    .then(renderDays)
+    .catch(function (error) { fail(errorText(error)); });
+})();
+
+  </script>
+</body>
+</html>
