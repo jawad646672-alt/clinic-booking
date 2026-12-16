@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<!-- CLINIC_BO<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<!-- CLINIC_BOOKING_PAGE_V5 -->
+<!-- CLINIC_BOOKING_PAGE_V7 -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -245,10 +243,10 @@ input:focus-visible, .chip:focus-visible, .primary:focus-visible {
       </div>
 
       <div class="step" id="timeStep" hidden>
-        <h3><span class="step-number">٢</span> اختيار الوقت</h3>
-        <div class="slots" id="slots" role="listbox" aria-label="اختيار الوقت"></div>
-        <p class="empty" id="slotsEmpty" hidden>لا توجد أوقات متاحة في هذا اليوم</p>
-        <p class="warning" id="timeWarning" hidden>يرجى اختيار الوقت</p>
+        <h3><span class="step-number">٢</span> اختيار الساعة</h3>
+        <div class="slots" id="slots" role="listbox" aria-label="اختيار الساعة"></div>
+        <p class="empty" id="slotsEmpty" hidden>لا توجد ساعات متاحة في هذا اليوم</p>
+        <p class="warning" id="timeWarning" hidden>يرجى اختيار الساعة</p>
       </div>
 
       <div class="step" id="detailsStep" hidden>
@@ -337,6 +335,20 @@ window.BOOKING_CONFIG = {
     return hour12 + ":" + minute + " " + period;
   }
 
+  function formatHourRange(hhmm) {
+    var hour = parseInt(hhmm.split(":")[0], 10);
+    var end = String((hour + 1) % 24).padStart(2, "0") + ":00";
+    var startText = formatTime(hhmm);
+    var endText = formatTime(end);
+    var startPeriod = startText.split(" ").pop();
+    var endPeriod = endText.split(" ").pop();
+    if (startPeriod === endPeriod) {
+      return "من " + startText.replace(" " + startPeriod, "") +
+        " إلى " + endText;
+    }
+    return "من " + startText + " إلى " + endText;
+  }
+
   function formatDate(isoDate) {
     var d = new Date(isoDate + "T12:00:00");
     return WEEKDAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1);
@@ -366,12 +378,12 @@ window.BOOKING_CONFIG = {
 
   function errorText(error) {
     var m = String((error && error.message) || "");
-    if (m.indexOf("duplicate") !== -1) return "يرجى اختيار وقت آخر، فقد سبق الحجز بهذا الرقم والوقت";
-    if (m.indexOf("slot full") !== -1) return "يرجى اختيار وقت آخر، فهذا الوقت ممتلئ";
+    if (m.indexOf("duplicate") !== -1) return "يرجى اختيار ساعة أخرى، فقد سبق الحجز بهذا الاسم والرقم في هذه الساعة";
+    if (m.indexOf("slot full") !== -1) return "يرجى اختيار ساعة أخرى، فهذه الساعة ممتلئة ومغلقة";
     if (m.indexOf("rate limited") !== -1) return "يرجى المحاولة لاحقاً، فقد تمت حجوزات كثيرة بهذا الرقم";
     if (m.indexOf("invalid phone") !== -1) return "يرجى إدخال رقم الهاتف";
     if (m.indexOf("invalid name") !== -1) return "يرجى كتابة الاسم الكامل";
-    if (m.indexOf("invalid slot") !== -1) return "يرجى اختيار يوم ووقت متاحين";
+    if (m.indexOf("invalid slot") !== -1) return "يرجى اختيار يوم وساعة متاحين";
     if (m.indexOf("booking unavailable") !== -1) return "الحجز غير متاح حالياً في هذه العيادة";
     return "يرجى المحاولة مرة أخرى";
   }
@@ -394,7 +406,8 @@ window.BOOKING_CONFIG = {
             work_days: [6, 0, 1, 2, 3, 4],
             start_time: "16:00",
             end_time: "21:00",
-            slot_minutes: 15,
+            slot_minutes: 60,
+            hourly_capacity: 4,
             advance_days: 14,
           });
         } else if (name === "public_booking_days") {
@@ -412,10 +425,16 @@ window.BOOKING_CONFIG = {
           resolve(days);
         } else if (name === "public_booking_slots") {
           var slots = [];
-          for (var mins = 16 * 60; mins < 21 * 60; mins += 15) {
-            var hh = String(Math.floor(mins / 60)).padStart(2, "0");
-            var mm = String(mins % 60).padStart(2, "0");
-            slots.push({ time: hh + ":" + mm, available: mins % 60 !== 30 });
+          for (var hour = 16; hour < 21; hour++) {
+            var hh = String(hour).padStart(2, "0");
+            var remaining = hour === 17 ? 0 : 4 - (hour % 3);
+            slots.push({
+              time: hh + ":00",
+              end_time: String(hour + 1).padStart(2, "0") + ":00",
+              capacity: 4,
+              remaining: remaining,
+              available: remaining > 0,
+            });
           }
           resolve(slots);
         } else if (name === "public_booking_submit") {
@@ -499,7 +518,13 @@ window.BOOKING_CONFIG = {
       button.setAttribute("aria-selected", state.time === slot.time ? "true" : "false");
       button.disabled = !slot.available;
       if (slot.available) anyAvailable = true;
-      button.textContent = formatTime(slot.time);
+      button.innerHTML =
+        formatHourRange(slot.time) +
+        '<span class="chip-sub">' +
+        (slot.available
+          ? "المتبقي: " + slot.remaining
+          : "ممتلئة ومغلقة") +
+        "</span>";
       button.addEventListener("click", function () {
         state.time = slot.time;
         show("timeWarning", false);
@@ -515,7 +540,7 @@ window.BOOKING_CONFIG = {
   function updateSummary() {
     if (state.date && state.time) {
       el("summary").textContent =
-        "الموعد المختار: " + formatDate(state.date) + "، الساعة " + formatTime(state.time);
+        "الموعد المختار: " + formatDate(state.date) + "، " + formatHourRange(state.time);
       show("summary", true);
     } else {
       show("summary", false);
@@ -562,7 +587,7 @@ window.BOOKING_CONFIG = {
         el("requestCode").textContent =
           result.booking_number != null ? result.booking_number : result.request_code;
         el("successSummary").textContent =
-          formatDate(result.date) + "، الساعة " + formatTime(result.time);
+          formatDate(result.date) + "، " + formatHourRange(result.time);
         show("successCard", true);
         window.scrollTo({ top: 0, behavior: "smooth" });
       })
